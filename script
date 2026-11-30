@@ -1,0 +1,134 @@
+@echo off
+mode con: cols=100 lines=35
+if not "%1"=="MAX" start "" /MAX "%~f0" MAX & exit /b
+setlocal EnableExtensions
+title SYSTEM ACCESS CONTROL
+color 0C
+mode con: cols=65 lines=22
+
+:: Tworzenie skryptu blokady w folderze tymczasowym (zero problemow ze znakami)
+set "PS_FILE=%TEMP%\lock_cursor.ps1"
+(
+echo Add-Type -AssemblyName System.Windows.Forms
+echo $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+echo $x = [int]^($b.Width / 2^)
+echo $y = [int]^($b.Height / 2^)
+echo while ^($true^) {
+echo     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point^($x, $y^)
+echo     Start-Sleep -Milliseconds 10
+echo }
+) > "%PS_FILE%"
+
+:: Uruchomienie blokady w tle bez blokowania okna skryptu
+start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%PS_FILE%"
+
+set "PASSWORD=1234"
+set /a ATTEMPTS=5
+
+:START
+cls
+echo.
+echo       ==============================
+echo          YOU HAVE 5 ATTEMPTS TO
+echo             TO ENTER CORRECT
+echo             PASSWORD OR ELSE
+echo              UR PC WILL GET
+echo                DESTROYED
+echo       ==============================
+echo      WARNING: IF YOU TRY CLOSING THIS
+echo     UR PC INSTANTLY WILL GET DESTROYED
+echo     ==================================
+echo          ATTEMPTS LEFT: %ATTEMPTS%
+echo.
+set "INPUT="
+set /p "INPUT=       ENTER PASSWORD: "
+
+if "%INPUT%"=="%PASSWORD%" goto UNLOCK
+
+set /a ATTEMPTS-=1
+
+if %ATTEMPTS% LEQ 0 goto LOCKED
+
+echo.
+echo       ACCESS DENIED
+timeout /t 1 /nobreak >nul
+goto START
+
+:UNLOCK
+:: Wylaczenie blokady i usuniecie pliku tymczasowego
+taskkill /f /im powershell.exe >nul 2>&1
+del /f /q "%PS_FILE%" >nul 2>&1
+cls
+color 0A
+echo.
+echo          ACCESS GRANTED
+echo.
+pause
+exit /b
+
+:LOCKED
+cls
+color 0C
+title ANONYMOUS - ACCESS DENIED
+mode con: cols=85 lines=48
+
+echo.
+echo   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+echo   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+echo   XX                                                                         XX
+echo   XX  MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMMMMMMMMMWWWWWWWWWWWWWWWWWWWWWWWWMMMMMMMMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMMMMMWo'''                     '''oWMMMMMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMWy''                               ''yWMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMy''                                     ''yMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMy''                                         ''yMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMy'                                               'yMMMMMMMMM  XX
+echo   XX  MMMMMMMy'                                                   'yMMMMMMM  XX
+echo   XX  MMMMMM'                                                       'MMMMMM  XX
+echo   XX                                                                         XX
+echo   XX  ::                                                                 ::  XX
+echo   XX  :MMh.            ..hhhhhh..                 ..hhhhhh..            .hMM:  XX
+echo   XX  MMMMMh       ..hMMMMMMMMMMMMh..         ..hMMMMMMMMMMMMh..       hMMMMM  XX
+echo   XX  ---MMN  .dMMMMM::MMMMMMMMMM..             ..MMMMMMMMMM::MMMMMd.  NMM---  XX
+echo   XX  MMMMMM MMMm''       'mMMMMMMMy.         .yMMMMMMMm'       ''mMMM MMMMMM  XX
+echo   XX  ---MMN '               'xMMMMMMm       mMMMMMMx'               ' NMM---  XX
+echo   XX  yyyyyy                   'xMMMMM'     'MMMMMx'                   yyyyyy  XX
+echo   XX  mm''       .y'       ..yyyyy..  '''' ''''  ..yyyyy..       'y.       ''mm  XX
+echo   XX            MN     .oMMMMMMMMMMo.             .oMMMMMMMMMMo.     NM        XX
+echo   XX            M'    dMMMMMMMMMMMMMMb   M   M   dMMMMMMMMMMMMMMb    'M        XX
+echo   XX            +    .dMMMMMMMMMMMMMM+   M   M   +MMMMMMMMMMMMMMd.    +        XX
+echo   XX                 oooo    ++++oMo     M   M     oMo++++    oooo             XX
+echo   XX                                    oo   oo                                XX
+echo   XX        oN                        oo       oo                        No    XX
+echo   XX       oMNo                       M         M                       oNMo   XX
+echo   XX      +MMMM+                                                       +MMMM+  XX
+echo   XX     +MMMMMM+          +++MMMM+             +MMMM+++          +MMMMMM+     XX
+echo   XX    +MMMMMMMM+     +++MMMMMMMMM+           +MMMMMMMMM+++     +MMMMMMMM+    XX
+echo   XX    MMMMMMMMMM++++MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM++++MMMMMMMMMM    XX
+echo   XX    yMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMy    XX
+echo   XX  m  yMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMy  m  XX
+echo   XX  MMm yMMMMMMMMMMMMMMMMMMMMMM''''         ''''MMMMMMMMMMMMMMMMMMMMMMy mMM  XX
+echo   XX  MMMm  yMMMMMMMMMMMMMMMMM'     mmmmmmmmmmm     'MMMMMMMMMMMMMMMMMy  mMMM  XX
+echo   XX  MMMMd   ''''MMMMh      oMMMo               oMMMo      hMMMM''''   dMMMM  XX
+echo   XX  MMMMMd                'dMMMMdmmmmmmmmmmmmmdMMMMd'                dMMMMM  XX
+echo   XX  MMMMMMd                 'dMMMMMMMMMMMMMMMMMMMd'                 dMMMMMM  XX
+echo   XX  MMMMMMN-                  ''dMMMMMMMMMMMMMd''                  -NMMMMMM  XX
+echo   XX  MMMMMMMN                     ''dMMMMMMMd''                     NMMMMMMM  XX
+echo   XX  MMMMMMMMN-                                                   -NMMMMMMMM  XX
+echo   XX  MMMMMMMMMN                                                   NMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMy                                               yMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMy.                                           .yMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMy.                                       .yMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMMMy.                                   .yMMMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMMMMMy.                               .yMMMMMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMMMMMMMyo.           ....          .oyMMMMMMMMMMMMMMMMMMMMM  XX
+echo   XX  MMMMMMMMMMMMMMMMMMMMMMMMMMo.     <MMMMM>     .oMMMMMMMMMMMMMMMMMMMMMMMMMM  XX
+echo   XX                                                                         XX
+echo   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+echo   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+echo.
+echo   -------------------------------NO ATTEMPTS LEFT------------------------------
+echo   ----------------------------SAY GOODBYE TO YOUR PC---------------------------
+echo.
+pause
+exit /b
